@@ -32,6 +32,7 @@
     <Compile Include="TestAudioProjectUpgrade.cs" />
     <Compile Include="TestFFmpegTool.cs" />
     <Compile Include="TestRawMediaImporters.cs" />
+    <Compile Include="ReadOnlyPrefabAssetPropertyGraphTests.cs" />
     <Compile Include="TestAssetUrlConstantsGenerator.cs" />
     <Compile Include="TestCodeUpgrade.cs" />
     <Compile Include="TestContentTemplateResolver.cs" />
