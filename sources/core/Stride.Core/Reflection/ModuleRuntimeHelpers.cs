@@ -23,4 +23,9 @@ public static class ModuleRuntimeHelpers
             System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(module.ModuleHandle);
         }
     }
+
+    [ModuleInitializer]
+    public static void Initialize()
+    {
+    }
 }

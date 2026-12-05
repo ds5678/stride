@@ -12,7 +12,7 @@ public delegate void SerializeObjectDelegate(SerializationStream stream, ref obj
 /// </summary>
 public class SerializerSelector
 {
-    private readonly object @lock = new();
+    private readonly Lock @lock = new();
     private readonly string[] profiles;
     private Dictionary<Type, DataSerializer?> dataSerializersByType = [];
     private Dictionary<ObjectId, DataSerializer?> dataSerializersByTypeId = [];

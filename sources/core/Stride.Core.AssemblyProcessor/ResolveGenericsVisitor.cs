@@ -22,13 +22,13 @@ class ResolveGenericsVisitor : CecilTypeReferenceVisitor
     /// Transform open generic types to closed instantiation using context information.
     /// As an example, if B{T} inherits from A{T}, running it with B{C} as context and A{B.T} as type, ti will return A{C}.
     /// </summary>
-    public static TypeReference Process(TypeReference context, TypeReference type)
+    public static TypeReference? Process(TypeReference context, TypeReference type)
     {
         if (type == null)
             return null;
 
         var parentContext = context;
-        GenericInstanceType genericInstanceTypeContext = null;
+        GenericInstanceType? genericInstanceTypeContext = null;
         while (parentContext != null)
         {
             genericInstanceTypeContext = parentContext as GenericInstanceType;
@@ -37,7 +37,7 @@ class ResolveGenericsVisitor : CecilTypeReferenceVisitor
 
             parentContext = parentContext.Resolve().BaseType;
         }
-        if (genericInstanceTypeContext?.ContainsGenericParameter() != false)
+        if (genericInstanceTypeContext is null || genericInstanceTypeContext.ContainsGenericParameter() != false)
             return type;
 
         // Build dictionary that will map generic type to their real implementation type
@@ -51,8 +51,8 @@ class ResolveGenericsVisitor : CecilTypeReferenceVisitor
                 genericTypeMapping.Add(genericParameter, genericInstanceTypeContext.GenericArguments[i]);
             }
             parentContext = parentContext.Resolve().BaseType;
-            if (parentContext is GenericInstanceType)
-                genericInstanceTypeContext = parentContext as GenericInstanceType;
+            if (parentContext is GenericInstanceType t)
+                genericInstanceTypeContext = t;
         }
 
         var visitor = new ResolveGenericsVisitor(genericTypeMapping);

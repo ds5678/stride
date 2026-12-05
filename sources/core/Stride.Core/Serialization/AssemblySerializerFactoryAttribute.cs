@@ -6,10 +6,11 @@ namespace Stride.Core.Serialization;
 /// <summary>
 /// Used internally by assembly processor when generating serializer factories.
 /// </summary>
-public class AssemblySerializerFactoryAttribute
+[AttributeUsage(AttributeTargets.Assembly)]
+public sealed class AssemblySerializerFactoryAttribute : Attribute
 {
     /// <summary>
     /// The type of the serializer factory.
     /// </summary>
-    public Type Type;
+    public Type? Type;
 }

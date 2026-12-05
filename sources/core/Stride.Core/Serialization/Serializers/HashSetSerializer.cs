@@ -10,7 +10,7 @@ namespace Stride.Core.Serialization.Serializers;
 [DataSerializerGlobal(typeof(HashSetSerializer<>), typeof(HashSet<>), DataSerializerGenericMode.GenericArguments)]
 public class HashSetSerializer<T> : DataSerializer<HashSet<T>>, IDataSerializerGenericInstantiation
 {
-    private DataSerializer<T> itemDataSerializer = null!;
+    private MemberSerializer<T> itemDataSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)

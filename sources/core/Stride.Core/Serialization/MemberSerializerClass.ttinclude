@@ -4,36 +4,23 @@
 <#@ import namespace="System.Text" #>
 <#@ import namespace="System.Collections.Generic" #>
 <#@ output extension=".cs" #>
-public static class <#= className #>
-{
-    public static void SerializeExtended(SerializationStream stream, Type objType, ref object obj, ArchiveMode mode, DataSerializer dataSerializer = null)
-    {
-<# supportsNullDataSerializer = true;
-supportsValueType = true;
-supportsGenerics = false; #>
-<#@ include file="MemberSerializerCore.ttinclude" #>
-    }
-}
-
 public class <#= className #><T> : MemberSerializer<T>
 {
     public <#= className #>(DataSerializer<T> dataSerializer) : base(dataSerializer)
     {
     }
 
-    public override void Serialize(ref T obj, ArchiveMode mode, SerializationStream stream)
+    public override void Serialize([AllowNull] ref T obj, ArchiveMode mode, SerializationStream stream)
     {
 <# supportsNullDataSerializer = false;
-supportsValueType = false;
-supportsGenerics = true; #>
+supportsValueType = false; #>
 <#@ include file="MemberSerializerCore.ttinclude" #>
     }
 
-    internal static void SerializeExtended(ref T obj, ArchiveMode mode, SerializationStream stream, DataSerializer<T> dataSerializer = null)
+    internal static void SerializeExtended([AllowNull] ref T obj, ArchiveMode mode, SerializationStream stream, DataSerializer<T>? dataSerializer = null)
     {
 <# supportsNullDataSerializer = true;
-supportsValueType = true;
-supportsGenerics = true; #>
+supportsValueType = true; #>
 <#@ include file="MemberSerializerCore.ttinclude" #>
     }
 }
@@ -44,11 +31,10 @@ public class <#= className #>Object<T> : MemberSerializer<T>
     {
     }
 
-    public override void Serialize(ref T obj, ArchiveMode mode, SerializationStream stream)
+    public override void Serialize([AllowNull] ref T obj, ArchiveMode mode, SerializationStream stream)
     {
 <# supportsNullDataSerializer = false;
-supportsValueType = true;
-supportsGenerics = true; #>
+supportsValueType = true; #>
 <#@ include file="MemberSerializerCore.ttinclude" #>
     }
 }

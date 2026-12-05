@@ -7,7 +7,7 @@ using Stride.Core.Serialization;
 
 namespace Stride.Core.AssemblyProcessor.Serializers;
 
-internal class CecilSerializerContext
+internal partial class CecilSerializerContext
 {
     private readonly TextWriter log;
 
@@ -91,7 +91,7 @@ internal class CecilSerializerContext
     /// Ensure the following type can be serialized. If not, try to register appropriate serializer.
     /// This method can be recursive.
     /// </summary>
-    public SerializableTypeInfo ResolveSerializer(TypeReference type, bool force = true, string profile = "Default", bool generic = false)
+    public SerializableTypeInfo? ResolveSerializer(TypeReference type, bool force = true, string profile = "Default", bool generic = false)
     {
         var serializableTypes = GetSerializableTypes(profile);
 
@@ -143,7 +143,7 @@ internal class CecilSerializerContext
         return null;
     }
 
-    private SerializableTypeInfo ResolveArraySerializer(ArrayType arrayType, bool force, string profile)
+    private SerializableTypeInfo? ResolveArraySerializer(ArrayType arrayType, bool force, string profile)
     {
         // Only proceed if element type is serializable
         if (ResolveSerializer(arrayType.ElementType, force, profile) == null)
@@ -162,7 +162,7 @@ internal class CecilSerializerContext
         return info;
     }
 
-    private SerializableTypeInfo ResolveGenericSerializer(GenericInstanceType type, string profile)
+    private SerializableTypeInfo? ResolveGenericSerializer(GenericInstanceType type, string profile)
     {
         // Try to match with existing generic serializer (for List, Dictionary, etc.)
         var elementInfo = ResolveSerializer(type.ElementType, false, profile, true);
@@ -262,7 +262,7 @@ internal class CecilSerializerContext
     /// <summary>
     /// Finds the serializer information by inspecting the type's attributes and inheritance chain.
     /// </summary>
-    internal SerializableTypeInfo FindSerializerInfo(TypeReference type, bool generic)
+    internal SerializableTypeInfo? FindSerializerInfo(TypeReference type, bool generic)
     {
         if (type == null || type.FullName == typeof(object).FullName || type.FullName == typeof(ValueType).FullName || type.IsGenericParameter)
             return null;
@@ -339,7 +339,7 @@ internal class CecilSerializerContext
         return generic ? genericInfo : concreteInfo;
     }
 
-    private SerializableTypeInfo FindInheritedSerializerInfo(TypeReference type, bool generic)
+    private SerializableTypeInfo? FindInheritedSerializerInfo(TypeReference type, bool generic)
     {
         var parentType = ResolveGenericsVisitor.Process(type, type.Resolve().BaseType);
         if (parentType == null)
@@ -529,35 +529,6 @@ internal class CecilSerializerContext
         return profileInfo;
     }
 
-    internal class SerializableTypeInfo
-    {
-        public TypeReference SerializerType { get; internal set; }
-        public DataSerializerGenericMode Mode { get; internal set; }
-
-        // True if type is created in current assembly
-        public bool Local;
-
-        // True if the serializer is defined manually by a hand-written DataSerializerGlobalAttribute in current assembly
-        public bool ExistingLocal;
-
-        /// <summary>
-        /// True if serializer is inherited (i.e. DataSerializer(Inherited == true)).
-        /// </summary>
-        public bool Inherited;
-
-        /// <summary>
-        /// True if the serializer is auto-generated (for [DataContract] types).
-        /// </summary>
-        public bool IsGeneratedSerializer;
-
-        public SerializableTypeInfo(TypeReference serializerType, bool local, DataSerializerGenericMode mode = DataSerializerGenericMode.None)
-        {
-            SerializerType = serializerType;
-            Mode = mode;
-            Local = local;
-        }
-    }
-
     private static TypeDefinition? GetSerializerFactoryType(AssemblyDefinition referencedAssembly)
     {
         var assemblySerializerFactoryAttribute =
@@ -572,43 +543,5 @@ internal class CecilSerializerContext
             return null;
 
         return typeReference.Resolve();
-    }
-
-    public class ProfileInfo
-    {
-        /// <summary>
-        /// Serializable types (Mode is always None).
-        /// </summary>
-        public Dictionary<TypeReference, SerializableTypeInfo> SerializableTypes = new(TypeReferenceEqualityComparer.Default);
-
-        public bool IsFrozen { get; set; }
-
-        /// <summary>
-        /// Generic serializable types.
-        /// </summary>
-        public Dictionary<TypeReference, SerializableTypeInfo> GenericSerializableTypes = new(TypeReferenceEqualityComparer.Default);
-
-        public bool TryGetSerializableTypeInfo(TypeReference type, bool generic, out SerializableTypeInfo result)
-        {
-            return generic
-                ? GenericSerializableTypes.TryGetValue(type, out result)
-                : SerializableTypes.TryGetValue(type, out result);
-        }
-
-        public void AddSerializableTypeInfo(TypeReference typeReference, SerializableTypeInfo serializableTypeInfo)
-        {
-            if (serializableTypeInfo.Mode != DataSerializerGenericMode.None)
-            {
-                GenericSerializableTypes.Add(typeReference, serializableTypeInfo);
-            }
-            else
-            {
-                if (IsFrozen)
-                {
-                    throw new InvalidOperationException(string.Format("Unexpected type [{0}] to add while serializable types are frozen", typeReference));
-                }
-                SerializableTypes.Add(typeReference, serializableTypeInfo);
-            }
-        }
     }
 }

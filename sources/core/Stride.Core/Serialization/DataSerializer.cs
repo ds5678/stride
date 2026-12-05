@@ -3,6 +3,7 @@
 #pragma warning disable SA1402 // File may only contain a single class
 #pragma warning disable SA1025 // Code must not contain multiple whitespace in a row
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Stride.Core.Storage;
 
@@ -59,6 +60,8 @@ public abstract partial class DataSerializer
     /// <param name="mode">The serialization mode.</param>
     /// <param name="stream">The stream to serialize or deserialize to.</param>
     public abstract void PreSerialize(ref object obj, ArchiveMode mode, SerializationStream stream);
+
+    internal virtual object? CreateDefaultBase() => null;
 }
 
 /// <summary>
@@ -76,9 +79,9 @@ public abstract class DataSerializer<T> : DataSerializer
     /// <inheritdoc/>
     public sealed override void Serialize(ref object obj, ArchiveMode mode, SerializationStream stream)
     {
-        var objT = obj == null ? default : (T)obj;
+        var objT = (T)obj;
         Serialize(ref objT, mode, stream);
-        obj = objT;
+        obj = objT!;
     }
 
     /// <summary>
@@ -96,10 +99,10 @@ public abstract class DataSerializer<T> : DataSerializer
     public sealed override void PreSerialize(ref object obj, ArchiveMode mode, SerializationStream stream)
     {
         var objT = obj is T t ? t
-            : mode == ArchiveMode.Deserialize ? default // pre-existing value incompatible with the serialized type; PreSerialize will create the right one
+            : mode == ArchiveMode.Deserialize ? default! // pre-existing value incompatible with the serialized type; PreSerialize will create the right one
             : (T)obj;
         PreSerialize(ref objT, mode, stream);
-        obj = objT;
+        obj = objT!;
     }
 
     /// <summary>
@@ -122,4 +125,21 @@ public abstract class DataSerializer<T> : DataSerializer
     /// <param name="mode">The serialization mode.</param>
     /// <param name="stream">The stream to serialize or deserialize to.</param>
     public abstract void Serialize(ref T obj, ArchiveMode mode, SerializationStream stream);
+
+    /// <inheritdoc/>
+    internal sealed override object? CreateDefaultBase() => CreateDefault();
+
+    /// <summary>
+    /// Creates a default instance of the type <typeparamref name="T"/>. This method is used during deserialization to create an instance of the object if it is not already instantiated.
+    /// </summary>
+    /// <returns>The default instance of the type <typeparamref name="T"/>.</returns>
+    /// <exception cref="NotSupportedException">The serializer does not support creating a default instance of the type <typeparamref name="T"/>.</exception>
+    public virtual T CreateDefault()
+    {
+        if (typeof(T).IsValueType)
+        {
+            return default!;
+        }
+        throw new NotSupportedException();
+    }
 }

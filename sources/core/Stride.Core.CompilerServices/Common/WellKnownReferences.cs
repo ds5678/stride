@@ -1,20 +1,30 @@
 namespace Stride.Core.CompilerServices.Common;
 internal static class WellKnownReferences
 {
+    public const string AssemblySerializerFactoryAttributeName = "Stride.Core.Serialization.AssemblySerializerFactoryAttribute";
+    public const string DataAliasAttributeName = "Stride.Core.DataAliasAttribute";
+    public const string DataContractAttributeName = "Stride.Core.DataContractAttribute";
+    public const string DataSerializerAttributeName = "Stride.Core.Serialization.DataSerializerAttribute";
+    public const string DataSerializerGlobalAttributeName = "Stride.Core.Serialization.DataSerializerGlobalAttribute";
     public const string ModuleInitializerAttributeName = "Stride.Core.ModuleInitializerAttribute";
 
     public const string AssemblyScanAttributeName = "Stride.Core.Reflection.AssemblyScanAttribute";
 
     public const string EffectKeysAttributeName = "Stride.Rendering.EffectKeysAttribute";
 
+    public static INamedTypeSymbol? IDictionary_generic(Compilation compilation)
+    {
+        return compilation.GetTypeByMetadataName(typeof(IDictionary<,>).FullName);
+    }
+
     public static INamedTypeSymbol? DataMemberAttribute(Compilation compilation)
     {
         return compilation.GetTypeByMetadataName("Stride.Core.DataMemberAttribute");
     }
 
-    public static INamedTypeSymbol? IDictionary_generic(Compilation compilation)
+    public static INamedTypeSymbol? DataMemberCustomSerializerAttribute(Compilation compilation)
     {
-        return compilation.GetTypeByMetadataName(typeof(IDictionary<,>).FullName);
+        return compilation.GetTypeByMetadataName("Stride.Core.DataMemberCustomSerializerAttribute");
     }
 
     public static INamedTypeSymbol? DataMemberIgnoreAttribute(Compilation compilation)
@@ -34,7 +44,7 @@ internal static class WellKnownReferences
 
     public static INamedTypeSymbol? DataContractAttribute(Compilation compilation)
     {
-        return compilation.GetTypeByMetadataName("Stride.Core.DataContractAttribute");
+        return compilation.GetTypeByMetadataName(DataContractAttributeName);
     }
 
     public static INamedTypeSymbol? ModuleInitializerAttribute(Compilation compilation)

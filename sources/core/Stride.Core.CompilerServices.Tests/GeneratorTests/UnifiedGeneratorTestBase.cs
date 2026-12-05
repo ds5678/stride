@@ -43,18 +43,18 @@ public abstract class UnifiedGeneratorTestBase
                     [global::System.Runtime.CompilerServices.ModuleInitializer]
                     public static void Initialize()
                     {
-                        global::Stride.Core.Serialization.AssemblyScan.AssemblyScanResults.Initialize();
+                        global::Stride.Core.CompilerServices.Generated.AssemblyScan.AssemblyScanResults.Initialize();
                     }
                 }
             }
-            namespace Stride.Core.Serialization.AssemblyScan
+            namespace Stride.Core.CompilerServices.Generated.AssemblyScan
             {
                 file static partial class AssemblyScanResults
                 {
             {{dependencies}}        public static void Initialize()
                     {
                         global::Stride.Core.Reflection.AssemblyRegistry.RegisterScanTypes(
-                            typeof(global::Stride.Core.Serialization.AssemblyScan.AssemblyScanResults).Assembly,
+                            typeof(global::Stride.Core.CompilerServices.Generated.AssemblyScan.AssemblyScanResults).Assembly,
                             static () => new global::Stride.Core.Reflection.AssemblyRegistry.ScanTypes(
                                 new global::System.Collections.Generic.Dictionary<global::System.Type, global::System.Collections.Generic.List<global::System.Type>>
                                 {

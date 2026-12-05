@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Stride.Core.CompilerServices.Common;
+using Stride.Core.CompilerServices.Definitions;
 
 namespace Stride.Core.CompilerServices.Generators;
 
@@ -147,21 +148,21 @@ public sealed partial class UnifiedGenerator : IIncrementalGenerator
                 if (scanTargetData.InterfaceTypes.Contains(@interface))
                 {
                     results ??= [];
-                    results.Add((@interface.UnboundFullName, typeData.ThisType.UnboundFullName));
+                    results.Add((@interface.FullName, typeData.ThisType.FullName));
                 }
             }
             cancellationToken.ThrowIfCancellationRequested();
             if (scanTargetData.BaseTypes.Contains(typeData.ThisType))
             {
                 results ??= [];
-                results.Add((typeData.ThisType.UnboundFullName, typeData.ThisType.UnboundFullName));
+                results.Add((typeData.ThisType.FullName, typeData.ThisType.FullName));
             }
             foreach (var baseType in typeData.BaseTypes)
             {
                 if (scanTargetData.BaseTypes.Contains(baseType))
                 {
                     results ??= [];
-                    results.Add((baseType.UnboundFullName, typeData.ThisType.UnboundFullName));
+                    results.Add((baseType.FullName, typeData.ThisType.FullName));
                 }
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -170,7 +171,7 @@ public sealed partial class UnifiedGenerator : IIncrementalGenerator
                 if (scanTargetData.Attributes.Contains(attribute))
                 {
                     results ??= [];
-                    results.Add((attribute.UnboundFullName, typeData.ThisType.UnboundFullName));
+                    results.Add((attribute.FullName, typeData.ThisType.FullName));
                 }
             }
             return (IEnumerable<(string ScanType, string ThisType)>?)results ?? [];
@@ -230,7 +231,7 @@ public sealed partial class UnifiedGenerator : IIncrementalGenerator
 
         var code = new StringBuilder();
         var allModuleInitializers = hasAssemblyScanResults
-            ? moduleInitializers.Append(new OrderedModuleInitializerMethod(ModuleInitializerOrderForAssemblyScanResults, "global::Stride.Core.Serialization.AssemblyScan.AssemblyScanResults.Initialize"))
+            ? moduleInitializers.Append(new OrderedModuleInitializerMethod(ModuleInitializerOrderForAssemblyScanResults, "global::Stride.Core.CompilerServices.Generated.AssemblyScan.AssemblyScanResults.Initialize"))
             : moduleInitializers;
         foreach (var method in allModuleInitializers.OrderBy(x => x.Order))
         {
@@ -264,7 +265,7 @@ public sealed partial class UnifiedGenerator : IIncrementalGenerator
         foreach (var thisType in scanResults.Select(r => r.ThisType).Distinct())
         {
             attributes.Append(indent0);
-            attributes.Append("[global::System.Diagnostics.CodeAnalysis.DynamicDependencyAttribute(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors, typeof(global::");
+            attributes.Append("[global::System.Diagnostics.CodeAnalysis.DynamicDependencyAttribute(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors, typeof(");
             attributes.Append(thisType);
             attributes.AppendLine("))]");
         }
@@ -276,7 +277,7 @@ public sealed partial class UnifiedGenerator : IIncrementalGenerator
             sb.AppendLine("{");
 
             sb.Append(indent2);
-            sb.Append("typeof(global::");
+            sb.Append("typeof(");
             sb.Append(group.Key);
             sb.AppendLine("),");
 
@@ -284,7 +285,7 @@ public sealed partial class UnifiedGenerator : IIncrementalGenerator
             sb.Append("new global::System.Collections.Generic.List<global::System.Type> { ");
             foreach (var type in group.OrderBy(t => t, StringComparer.Ordinal))
             {
-                sb.Append("typeof(global::");
+                sb.Append("typeof(");
                 sb.Append(type);
                 sb.Append("), ");
             }
@@ -297,14 +298,14 @@ public sealed partial class UnifiedGenerator : IIncrementalGenerator
         // The index is registered as a factory: building it runs the typeof of every scanned type, which loads their
         // assemblies (and runs their module initializers), so it waits for the first GetScanTypes.
         return $$"""
-            namespace Stride.Core.Serialization.AssemblyScan
+            namespace Stride.Core.CompilerServices.Generated.AssemblyScan
             {
                 file static partial class AssemblyScanResults
                 {
             {{attributes}}        public static void Initialize()
                     {
                         global::Stride.Core.Reflection.AssemblyRegistry.RegisterScanTypes(
-                            typeof(global::Stride.Core.Serialization.AssemblyScan.AssemblyScanResults).Assembly,
+                            typeof(global::Stride.Core.CompilerServices.Generated.AssemblyScan.AssemblyScanResults).Assembly,
                             static () => new global::Stride.Core.Reflection.AssemblyRegistry.ScanTypes(
                                 new global::System.Collections.Generic.Dictionary<global::System.Type, global::System.Collections.Generic.List<global::System.Type>>
                                 {

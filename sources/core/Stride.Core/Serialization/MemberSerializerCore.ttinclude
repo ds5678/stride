@@ -4,35 +4,27 @@
 <#@ import namespace="System.Text" #>
 <#@ import namespace="System.Collections.Generic" #>
 <#@ output extension=".cs" #>
-<# {
-    var typeExpr = supportsGenerics ? "typeof(T)" : "objType";
-    var objCopyExpr = supportsGenerics ? "objCopy" : "obj";
-    var serializerCastExpr = supportsGenerics ? "(DataSerializer<T>)" : string.Empty;
-    var castExpr = supportsGenerics ? "(T)" : string.Empty; #>
+<# { #>
 <# if (supportsReuseReferences || supportsNonSealed || supportsNullDataSerializer) { #>
         var context = stream.Context;
 <# } #>
 
 <# if (supportsValueType) { #>
-<# if (supportsGenerics) { #>
         if (typeof(T).IsValueType)
-<# } else { #>
-        if (objType.IsValueType)
-<# } #>
         {
 <# if (supportsNullDataSerializer) { #>
             if (dataSerializer is null)
             {
-                dataSerializer = <#= serializerCastExpr #>context.SerializerSelector.GetSerializer(<#= typeExpr #>);
+                dataSerializer = context.SerializerSelector.GetSerializer<T>();
 
                 // If we still have no serializer, throw an exception
                 if (dataSerializer is null)
-                    throw new ArgumentException("No serializer available for type " + <#= typeExpr #>.FullName);
+                    throw new ArgumentException("No serializer available for type " + typeof(T).FullName);
             }
 <# } // supportsNullDataSerializer #>
 
             // Structure, no need to check for inheritance or null values.
-            dataSerializer.Serialize(ref obj, mode, stream);
+            dataSerializer.Serialize(ref obj!, mode, stream);
 
             return;
         }
@@ -52,10 +44,8 @@
 <# } #>
 <# if (supportsNonSealed) { #>
         bool hasTypeInfo;
-<# if (supportsGenerics) { #>
         object objCopy;
-<# } #>
-        DataSerializer objectDataSerializer;
+        DataSerializer? objectDataSerializer;
         Type type;
 <# } // supportsNonSealed #>
 
@@ -90,7 +80,7 @@
                 index = -1;
                 if (reuseReferences)
                 {
-                    var objectReferences = context.Get(MemberSerializer.ObjectSerializeReferences);
+                    var objectReferences = context.Get(MemberSerializer.ObjectSerializeReferences) ?? throw new NullReferenceException();
                     if (objectReferences.TryGetValue(obj, out index))
                     {
                         // Already serialized, just write its contentRef index
@@ -107,8 +97,8 @@
 
 <# if (supportsNonSealed) { #>
                 // If real type is not expected type, we need to store type info as well.
-                var expectedType = <#= typeExpr #>;
-                type = <# if (supportsGenerics) { #>IsSealed<# } else { #>objType.IsSealed<# } #> ? expectedType : obj.GetType();
+                var expectedType = typeof(T);
+                type = IsSealed ? expectedType : obj.GetType();
                 hasTypeInfo = type != expectedType;
                 objectDataSerializer = null;
                 if (hasTypeInfo)
@@ -155,17 +145,13 @@
                 if (hasTypeInfo)
                 {
                     // Serialize type info
-                    stream.Serialize(ref objectDataSerializer.SerializationTypeId);
+                    stream.Serialize(ref objectDataSerializer!.SerializationTypeId);
 
                     // Serialize object
-<# if (supportsGenerics) { #>
                     objCopy = obj;
-<# } #>
-                    objectDataSerializer.PreSerialize(ref <#= objCopyExpr #>, mode, stream);
-                    objectDataSerializer.Serialize(ref <#= objCopyExpr #>, mode, stream);
-<# if (supportsGenerics) { #>
+                    objectDataSerializer.PreSerialize(ref objCopy, mode, stream);
+                    objectDataSerializer.Serialize(ref objCopy, mode, stream);
                     obj = (T)objCopy;
-<# } #>
                 }
                 else
 <# } // supportsNonSealed #>
@@ -173,11 +159,11 @@
 <# if (supportsNullDataSerializer) { #>
                     if (dataSerializer is null)
                     {
-                        dataSerializer = <#= serializerCastExpr #>context.SerializerSelector.GetSerializer(<# if (supportsNonSealed) { #>expectedType<# } else { #><#= typeExpr #><# } #>);
+                        dataSerializer = (DataSerializer<T>?)context.SerializerSelector.GetSerializer(<# if (supportsNonSealed) { #>expectedType<# } else { #>typeof(T)<# } #>);
 
                         // If we still have no serializer, throw an exception
                         if (dataSerializer is null)
-                            throw new ArgumentException("No serializer available for type " + <# if (supportsNonSealed) { #>expectedType<# } else { #><#= typeExpr #><# } #>.FullName);
+                            throw new ArgumentException("No serializer available for type " + <# if (supportsNonSealed) { #>expectedType<# } else { #>typeof(T)<# } #>.FullName);
                     }
 
 <# } // supportsNullDataSerializer #>
@@ -209,21 +195,26 @@
 
             if (isNull)
             {
-                obj = <# if (supportsGenerics) { #>default(T)<# } else { #>null<# } #>;
+                obj = default(T)!;
             }
 <# if (supportsExternalIdentifiableAsGuid) { #>
             else if (externalIdentifiableAsGuid && isExternalIdentifiable)
             {
-                var externalIdentifiables = context.Get(MemberSerializer.ExternalIdentifiables);
+                var externalIdentifiables = context.Get(MemberSerializer.ExternalIdentifiables) ?? throw new NullReferenceException();
                 var identifier = stream.Read<Guid>();
-                externalIdentifiables.TryGetValue(identifier, out var identifiable);
-                obj = <#= castExpr #>identifiable;
+                obj = externalIdentifiables.TryGetValue(identifier, out var identifiable)
+                    ? (T)identifiable
+<# if (supportsNullDataSerializer) { #>
+                    : dataSerializer is null ? default(T)! : dataSerializer.CreateDefault();
+<# } else { #>
+                    : dataSerializer.CreateDefault();
+<# } #>
             }
 <# } #>
 <# if (supportsReuseReferences) { #>
             else if (reuseReferences && isReference)
             {
-                obj = <#= castExpr #>objectReferences[index];
+                obj = (T)objectReferences![index]!;
             }
 <# } #>
             else
@@ -231,7 +222,7 @@
 <# if (supportsReuseReferences) { #>
                 if (reuseReferences)
                 {
-                    if (objectReferences.Count != index)
+                    if (objectReferences!.Count != index)
                         throw new ContentRefOutOfSyncException();
                     objectReferences.Add(null);
                 }
@@ -244,25 +235,21 @@
 
                     objectDataSerializer = context.SerializerSelector.GetSerializer(ref serializationTypeId);
                     if (objectDataSerializer is null)
-                        throw new ArgumentException("No serializer available for type id " + serializationTypeId + " and base type " + <#= typeExpr #>.FullName);
+                        throw new ArgumentException("No serializer available for type id " + serializationTypeId + " and base type " + typeof(T).FullName);
 
-<# if (supportsGenerics) { #>
-                    objCopy = obj;
-<# } #>
-                    objectDataSerializer.PreSerialize(ref <#= objCopyExpr #>, mode, stream);
+                    objCopy = obj is null ? objectDataSerializer.CreateDefaultBase()! : obj;
+                    objectDataSerializer.PreSerialize(ref objCopy, mode, stream);
 
 <# if (supportsReuseReferences) { #>
                     if (reuseReferences)
                     {
                         // Register object so that later references to it are working.
-                        objectReferences[index] = <#= objCopyExpr #>;
+                        objectReferences![index] = objCopy;
                     }
 <# } #>
 
-                    objectDataSerializer.Serialize(ref <#= objCopyExpr #>, mode, stream);
-<# if (supportsGenerics) { #>
+                    objectDataSerializer.Serialize(ref objCopy, mode, stream);
                     obj = (T)objCopy;
-<# } #>
                 }
                 else
 <# } // supportsNonSealed #>
@@ -270,14 +257,20 @@
 <# if (supportsNullDataSerializer) { #>
                     if (dataSerializer is null)
                     {
-                        dataSerializer = <#= serializerCastExpr #>context.SerializerSelector.GetSerializer(<#= typeExpr #>);
+                        dataSerializer = context.SerializerSelector.GetSerializer<T>();
 
                         // If we still have no serializer, throw an exception
                         if (dataSerializer is null)
-                            throw new ArgumentException("No serializer available for type " + <#= typeExpr #>.FullName);
+                            throw new ArgumentException("No serializer available for type " + typeof(T).FullName);
                     }
 
 <# } // supportsNullDataSerializer #>
+                    // Initialize object
+                    if (obj is null)
+                    {
+                        obj = dataSerializer.CreateDefault();
+                    }
+
                     // Serialize object
                     dataSerializer.PreSerialize(ref obj, mode, stream);
 
@@ -285,7 +278,7 @@
                     if (reuseReferences)
                     {
                         // Register object so that later references to it are working.
-                        objectReferences[index] = obj;
+                        objectReferences![index] = obj;
                     }
 <# } #>
 
@@ -296,7 +289,7 @@
                 if (reuseReferences)
                 {
                     // Register object so that later references to it are working.
-                    objectReferences[index] = obj;
+                    objectReferences![index] = obj;
 
                     // Call Reference Callback
                     referenceCallback?.Invoke(index, obj);

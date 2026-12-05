@@ -14,7 +14,7 @@ public class NullableSerializer<T> : DataSerializer<T?> where T : struct
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
     {
-        itemSerializer = serializerSelector.GetSerializer<T>();
+        itemSerializer = serializerSelector.GetSerializer<T>() ?? throw new ArgumentException($"No serializer available for type {typeof(T).FullName}");
     }
 
     /// <inheritdoc/>

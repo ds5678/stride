@@ -2,6 +2,8 @@
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 #pragma warning disable SA1402 // File may only contain a single class
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Stride.Core.Serialization;
 
 public static class MemberSerializer
@@ -14,9 +16,9 @@ public static class MemberSerializer
 
     public static PropertyKey<Dictionary<Guid, IIdentifiable>> ExternalIdentifiables = new("ExternalIdentifiables", typeof(SerializerExtensions), DefaultValueMetadata.Delegate(delegate { return new Dictionary<Guid, IIdentifiable>(); }));
 
-    public static PropertyKey<List<object>> ObjectDeserializeReferences = new("ObjectDeserializeReferences", typeof(SerializerExtensions), DefaultValueMetadata.Delegate(delegate { return new List<object>(); }));
+    public static PropertyKey<List<object?>> ObjectDeserializeReferences = new("ObjectDeserializeReferences", typeof(SerializerExtensions), DefaultValueMetadata.Delegate(delegate { return new List<object?>(); }));
 
-    public static PropertyKey<Action<int, object>> ObjectDeserializeCallback = new("ObjectDeserializeCallback", typeof(SerializerExtensions));
+    public static PropertyKey<Action<int, object?>> ObjectDeserializeCallback = new("ObjectDeserializeCallback", typeof(SerializerExtensions));
 }
 
 /// <summary>
@@ -35,19 +37,55 @@ public abstract class MemberSerializer<T> : DataSerializer<T>
         this.dataSerializer = dataSerializer;
     }
 
-    public static DataSerializer<T> Create(SerializerSelector serializerSelector, bool nullable = true)
+    public override void PreSerialize([AllowNull] ref T obj, ArchiveMode mode, SerializationStream stream)
+    {
+    }
+
+    public override void Serialize([AllowNull] ref T obj, ArchiveMode mode, SerializationStream stream)
+    {
+        throw new NotImplementedException();
+    }
+
+    public static MemberSerializer<T> Create(SerializerSelector serializerSelector, bool nullable = true)
     {
         var dataSerializer = serializerSelector.GetSerializer<T>() ?? NullSerializer<T>.Instance;
-        if (!typeof(T).IsValueType)
+        if (typeof(T).IsValueType)
+        {
+            return new MemberValueTypeSerializer(dataSerializer);
+        }
+        else
         {
             if (serializerSelector.ReuseReferences)
-                dataSerializer = typeof(T) == typeof(object) ? new MemberReuseSerializerObject<T>(dataSerializer) : new MemberReuseSerializer<T>(dataSerializer);
+                return typeof(T) == typeof(object) ? new MemberReuseSerializerObject<T>(dataSerializer) : new MemberReuseSerializer<T>(dataSerializer);
             else if (!IsSealed)
-                dataSerializer = typeof(T) == typeof(object) ? new MemberNonSealedSerializerObject<T>(dataSerializer) : new MemberNonSealedSerializer<T>(dataSerializer);
+                return typeof(T) == typeof(object) ? new MemberNonSealedSerializerObject<T>(dataSerializer) : new MemberNonSealedSerializer<T>(dataSerializer);
             else if (nullable)
-                dataSerializer = new MemberNullableSerializer<T>(dataSerializer);
+                return new MemberNullableSerializer<T>(dataSerializer);
+            else
+                return new MemberReferenceTypeSerializer(dataSerializer);
         }
+    }
 
-        return dataSerializer;
+    private sealed class MemberValueTypeSerializer : MemberSerializer<T>
+    {
+        public MemberValueTypeSerializer(DataSerializer<T> dataSerializer) : base(dataSerializer)
+        {
+        }
+        public override void Serialize([AllowNull] ref T obj, ArchiveMode mode, SerializationStream stream)
+        {
+            dataSerializer.Serialize(ref obj!, mode, stream);
+        }
+    }
+
+    private sealed class MemberReferenceTypeSerializer : MemberSerializer<T>
+    {
+        public MemberReferenceTypeSerializer(DataSerializer<T> dataSerializer) : base(dataSerializer)
+        {
+        }
+        public override void Serialize([AllowNull] ref T obj, ArchiveMode mode, SerializationStream stream)
+        {
+            ArgumentNullException.ThrowIfNull(obj);
+            dataSerializer.Serialize(ref obj!, mode, stream);
+        }
     }
 }

@@ -11,6 +11,12 @@ internal readonly struct EquatableSet<T> : IEquatable<EquatableSet<T>>, IReadOnl
 {
     private readonly int _hashCode;
 
+    public EquatableSet()
+    {
+        Items = [];
+        _hashCode = 0;
+    }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="EquatableSet{T}"/> struct.
     /// </summary>
@@ -41,6 +47,8 @@ internal readonly struct EquatableSet<T> : IEquatable<EquatableSet<T>>, IReadOnl
     /// Gets the number of elements in the set.
     /// </summary>
     public int Count => Items.Count;
+
+    public static EquatableSet<T> Empty => new();
 
     /// <summary>
     /// Determines whether the set contains the specified item.

@@ -4,7 +4,6 @@
 #pragma warning disable SA1649 // File name must match first type name
 
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace Stride.Core.Serialization.Serializers;
@@ -14,9 +13,9 @@ namespace Stride.Core.Serialization.Serializers;
 /// </summary>
 /// <typeparam name="T">Generics type of List{T}.</typeparam>
 [DataSerializerGlobal(typeof(ListSerializer<>), typeof(List<>), DataSerializerGenericMode.GenericArguments)]
-public class ListSerializer<T> : DataSerializer<List<T>>, IDataSerializerGenericInstantiation
+public class ListSerializer<T> : ClassDataSerializer<List<T>>, IDataSerializerGenericInstantiation
 {
-    private DataSerializer<T> itemDataSerializer = null!;
+    private MemberSerializer<T> itemDataSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -74,8 +73,8 @@ public class ListSerializer<T> : DataSerializer<List<T>>, IDataSerializerGeneric
 /// <typeparam name="T">Generics type of IList{T}.</typeparam>
 public class ListAllSerializer<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] TList, T> : DataSerializer<TList>, IDataSerializerGenericInstantiation where TList : class, IList<T>
 {
-    private readonly bool isInterface = typeof(TList).GetTypeInfo().IsInterface;
-    private DataSerializer<T> itemDataSerializer = null!;
+    private static readonly bool isInterface = typeof(TList).IsInterface;
+    private MemberSerializer<T> itemDataSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -89,7 +88,7 @@ public class ListAllSerializer<[DynamicallyAccessedMembers(DynamicallyAccessedMe
         if (mode == ArchiveMode.Deserialize)
         {
             if (obj == null)
-                obj = isInterface ? (TList)(object)new List<T>() : Activator.CreateInstance<TList>();
+                obj = CreateDefault();
             else
                 obj.Clear();
         }
@@ -119,6 +118,9 @@ public class ListAllSerializer<[DynamicallyAccessedMembers(DynamicallyAccessedMe
     }
 
     /// <inheritdoc/>
+    public override TList CreateDefault() => isInterface ? (TList)(object)new List<T>() : Activator.CreateInstance<TList>();
+
+    /// <inheritdoc/>
     public void EnumerateGenericInstantiations(SerializerSelector serializerSelector, IList<Type> genericInstantiations)
     {
         genericInstantiations.Add(typeof(T));
@@ -131,10 +133,10 @@ public class ListAllSerializer<[DynamicallyAccessedMembers(DynamicallyAccessedMe
 /// <typeparam name="TKey">The type of the key in SortedList{TKey, TValue}.</typeparam>
 /// <typeparam name="TValue">The type of the value in SortedList{TKey, TValue}.</typeparam>
 [DataSerializerGlobal(typeof(SortedListSerializer<,>), typeof(Collections.SortedList<,>), DataSerializerGenericMode.GenericArguments)]
-public class SortedListSerializer<TKey, TValue> : DataSerializer<Collections.SortedList<TKey, TValue>>, IDataSerializerGenericInstantiation
+public class SortedListSerializer<TKey, TValue> : ClassDataSerializer<Collections.SortedList<TKey, TValue>>, IDataSerializerGenericInstantiation
 {
-    private DataSerializer<TKey> keySerializer = null!;
-    private DataSerializer<TValue> valueSerializer = null!;
+    private MemberSerializer<TKey> keySerializer = null!;
+    private MemberSerializer<TValue> valueSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -199,7 +201,7 @@ public class SortedListSerializer<TKey, TValue> : DataSerializer<Collections.Sor
 [DataSerializerGlobal(typeof(ListInterfaceSerializer<>), typeof(IList<>), DataSerializerGenericMode.GenericArguments)]
 public class ListInterfaceSerializer<T> : DataSerializer<IList<T>>, IDataSerializerGenericInstantiation
 {
-    private DataSerializer<T> itemDataSerializer = null!;
+    private MemberSerializer<T> itemDataSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -243,6 +245,9 @@ public class ListInterfaceSerializer<T> : DataSerializer<IList<T>>, IDataSeriali
     }
 
     /// <inheritdoc/>
+    public override IList<T> CreateDefault() => [];
+
+    /// <inheritdoc/>
     public void EnumerateGenericInstantiations(SerializerSelector serializerSelector, IList<Type> genericInstantiations)
     {
         genericInstantiations.Add(typeof(T));
@@ -258,7 +263,7 @@ public class ListInterfaceSerializer<T> : DataSerializer<IList<T>>, IDataSeriali
 /// <typeparam name="T">Generics type of T[].</typeparam>
 public class ArraySerializer<T> : DataSerializer<T[]>, IDataSerializerGenericInstantiation
 {
-    private DataSerializer<T> itemDataSerializer = null!;
+    private MemberSerializer<T> itemDataSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -302,6 +307,9 @@ public class ArraySerializer<T> : DataSerializer<T[]>, IDataSerializerGenericIns
     }
 
     /// <inheritdoc/>
+    public override T[] CreateDefault() => [];
+
+    /// <inheritdoc/>
     public void EnumerateGenericInstantiations(SerializerSelector serializerSelector, IList<Type> genericInstantiations)
     {
         genericInstantiations.Add(typeof(T));
@@ -320,9 +328,9 @@ public class BlittableArraySerializer<T> : ArraySerializer<T> where T : unmanage
     }
 
     /// <inheritdoc/>
-    public override unsafe void Serialize(ref T[] array, ArchiveMode mode, SerializationStream stream)
+    public override void Serialize(ref T[] array, ArchiveMode mode, SerializationStream stream)
     {
-        var span = MemoryMarshal.Cast<T, byte>(array.AsSpan());
+        var span = MemoryMarshal.AsBytes(array.AsSpan());
         if (mode == ArchiveMode.Deserialize)
             stream.UnderlyingStream.ReadExactly(span);
         else if (mode == ArchiveMode.Serialize)
@@ -338,8 +346,8 @@ public class BlittableArraySerializer<T> : ArraySerializer<T> where T : unmanage
 [DataSerializerGlobal(typeof(KeyValuePairSerializer<,>), typeof(KeyValuePair<,>), DataSerializerGenericMode.GenericArguments)]
 public class KeyValuePairSerializer<TKey, TValue> : DataSerializer<KeyValuePair<TKey, TValue>>, IDataSerializerGenericInstantiation
 {
-    private DataSerializer<TKey> keySerializer = null!;
-    private DataSerializer<TValue> valueSerializer = null!;
+    private MemberSerializer<TKey> keySerializer = null!;
+    private MemberSerializer<TValue> valueSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -381,11 +389,11 @@ public class KeyValuePairSerializer<TKey, TValue> : DataSerializer<KeyValuePair<
 /// <typeparam name="TKey">The type of the key in Dictionary{TKey, TValue}.</typeparam>
 /// <typeparam name="TValue">The type of the value in Dictionary{TKey, TValue}.</typeparam>
 [DataSerializerGlobal(typeof(DictionarySerializer<,>), typeof(Dictionary<,>), DataSerializerGenericMode.GenericArguments)]
-public class DictionarySerializer<TKey, TValue> : DataSerializer<Dictionary<TKey, TValue>>, IDataSerializerGenericInstantiation
+public class DictionarySerializer<TKey, TValue> : ClassDataSerializer<Dictionary<TKey, TValue>>, IDataSerializerGenericInstantiation
     where TKey : notnull
 {
-    private DataSerializer<TKey> keySerializer = null!;
-    private DataSerializer<TValue> valueSerializer = null!;
+    private MemberSerializer<TKey> keySerializer = null!;
+    private MemberSerializer<TValue> valueSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -447,9 +455,9 @@ public class DictionaryAllSerializer<[DynamicallyAccessedMembers(DynamicallyAcce
     where TDictionary : IDictionary<TKey, TValue>
     where TKey : notnull
 {
-    private readonly bool isInterface = typeof(TDictionary).GetTypeInfo().IsInterface;
-    private DataSerializer<TKey> keySerializer = null!;
-    private DataSerializer<TValue> valueSerializer = null!;
+    private static readonly bool isInterface = typeof(TDictionary).IsInterface;
+    private MemberSerializer<TKey> keySerializer = null!;
+    private MemberSerializer<TValue> valueSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -466,7 +474,7 @@ public class DictionaryAllSerializer<[DynamicallyAccessedMembers(DynamicallyAcce
         {
             // TODO: Peek the dictionary size
             if (obj == null)
-                obj = isInterface ? (TDictionary)(object)new Dictionary<TKey, TValue>() : Activator.CreateInstance<TDictionary>();
+                obj = CreateDefault();
             else
                 obj.Clear();
         }
@@ -500,6 +508,9 @@ public class DictionaryAllSerializer<[DynamicallyAccessedMembers(DynamicallyAcce
     }
 
     /// <inheritdoc/>
+    public override TDictionary CreateDefault() => isInterface ? (TDictionary)(object)new Dictionary<TKey, TValue>() : Activator.CreateInstance<TDictionary>();
+
+    /// <inheritdoc/>
     public void EnumerateGenericInstantiations(SerializerSelector serializerSelector, IList<Type> genericInstantiations)
     {
         genericInstantiations.Add(typeof(TKey));
@@ -516,8 +527,8 @@ public class DictionaryAllSerializer<[DynamicallyAccessedMembers(DynamicallyAcce
 public class DictionaryInterfaceSerializer<TKey, TValue> : DataSerializer<IDictionary<TKey, TValue>>, IDataSerializerGenericInstantiation
     where TKey : notnull
 {
-    private DataSerializer<TKey> keySerializer = null!;
-    private DataSerializer<TValue> valueSerializer = null!;
+    private MemberSerializer<TKey> keySerializer = null!;
+    private MemberSerializer<TValue> valueSerializer = null!;
 
     /// <inheritdoc/>
     public override void Initialize(SerializerSelector serializerSelector)
@@ -566,6 +577,9 @@ public class DictionaryInterfaceSerializer<TKey, TValue> : DataSerializer<IDicti
             }
         }
     }
+
+    /// <inheritdoc/>
+    public override IDictionary<TKey, TValue> CreateDefault() => new Dictionary<TKey, TValue>();
 
     /// <inheritdoc/>
     public void EnumerateGenericInstantiations(SerializerSelector serializerSelector, IList<Type> genericInstantiations)

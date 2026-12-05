@@ -22,5 +22,8 @@ public class DataSerializerGlobalAttribute : Attribute
     {
     }
 
-    public string Profile { get; set; }
+    /// <summary>
+    /// The serialization profile that this serializer is associated with. If null or empty, it will be "Default".
+    /// </summary>
+    public string? Profile { get; set; }
 }

@@ -13,4 +13,9 @@ public abstract class ClassDataSerializer<T> : DataSerializer<T> where T : class
             obj = new T();
         }
     }
+
+    public override T CreateDefault()
+    {
+        return new();
+    }
 }

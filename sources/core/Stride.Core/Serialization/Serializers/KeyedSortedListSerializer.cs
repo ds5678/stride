@@ -6,17 +6,17 @@ using Stride.Core.Collections;
 namespace Stride.Core.Serialization.Serializers;
 
 public class KeyedSortedListSerializer<TKeyedList, TKey, T> : DataSerializer<TKeyedList>, IDataSerializerGenericInstantiation
-    where TKeyedList : KeyedSortedList<TKey, T>
+    where TKeyedList : KeyedSortedList<TKey, T>, new()
     where TKey : notnull
 {
-    private DataSerializer<T> itemDataSerializer = null!;
+    private MemberSerializer<T> itemDataSerializer = null!;
 
     public override void PreSerialize(ref TKeyedList obj, ArchiveMode mode, SerializationStream stream)
     {
         if (mode == ArchiveMode.Deserialize)
         {
             if (obj == null)
-                obj = Activator.CreateInstance<TKeyedList>();
+                obj = new TKeyedList();
             else
                 obj.Clear();
         }

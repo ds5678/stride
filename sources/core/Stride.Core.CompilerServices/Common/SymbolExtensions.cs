@@ -19,6 +19,27 @@ internal static class SymbolExtensions
         return accessibility == Accessibility.Public;
     }
 
+    public static bool IsVisibleToSerializer(this ISymbol symbol)
+    {
+        var accessibility = symbol.DeclaredAccessibility;
+
+        var hasDataMemberIgnoreAttribute = false;
+        foreach (var attribute in symbol.GetAttributes())
+        {
+            if (attribute.AttributeClass is not { IsGenericType: false, ContainingNamespace: { Name: "Core", ContainingNamespace: { Name: "Stride", ContainingNamespace.IsGlobalNamespace: true } } } attributeType)
+                continue;
+            if (attributeType.Name == "DataMemberAttribute")
+                return true;
+            else if (attributeType.Name == "DataMemberIgnoreAttribute")
+                hasDataMemberIgnoreAttribute = true;
+        }
+
+        if (hasDataMemberIgnoreAttribute)
+            return false;
+        else
+            return accessibility == Accessibility.Public;
+    }
+
     /// <summary>
     /// Tries to get <paramref name="attribute"/> on the <paramref name="symbol"/>
     /// </summary>
@@ -91,6 +112,17 @@ internal static class SymbolExtensions
         return false;
     }
 
+    public static IEnumerable<INamedTypeSymbol> GetAllTypes(this IAssemblySymbol assembly)
+    {
+        foreach (var module in assembly.Modules)
+        {
+            foreach (var type in module.GetAllTypes())
+            {
+                yield return type;
+            }
+        }
+    }
+
     public static IEnumerable<INamedTypeSymbol> GetAllTypes(this IModuleSymbol module)
     {
         var globalNamespace = module.GlobalNamespace;
@@ -134,13 +166,24 @@ internal static class SymbolExtensions
         }
     }
 
-    public static IEnumerable<INamedTypeSymbol> GetAllBaseTypesAscending(this INamedTypeSymbol type)
+    public static IEnumerable<INamedTypeSymbol> GetAllBaseTypesAscending(this ITypeSymbol type)
     {
         while (type.BaseType is not null)
         {
             yield return type.BaseType;
             type = type.BaseType;
         }
+    }
+
+    public static IEnumerable<INamedTypeSymbol> GetAllContainingTypesDescending(this INamedTypeSymbol type)
+    {
+        var baseTypes = new Stack<INamedTypeSymbol>();
+        while (type.ContainingType is not null)
+        {
+            baseTypes.Push(type.ContainingType);
+            type = type.ContainingType;
+        }
+        return baseTypes;
     }
 
     public static bool InheritsFromSystemAttribute(this INamedTypeSymbol type)

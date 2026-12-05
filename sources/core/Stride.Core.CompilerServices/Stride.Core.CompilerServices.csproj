@@ -8,6 +8,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <!--<DefineConstants>LAUNCH_DEBUGGER;$(DefineConstants)</DefineConstants>-->
+    <DefineConstants>STRIDE_ASSEMBLY_PROCESSOR;$(DefineConstants)</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,6 +22,31 @@
   <ItemGroup>
     <Compile Include="..\..\shared\SharedAssemblyInfo.cs">
       <Link>Properties\SharedAssemblyInfo.cs</Link>
+    </Compile>
+    <Compile Include="..\Stride.Core\DataMemberAttribute.cs">
+      <Link>Core\DataMemberAttribute.cs</Link>
+    </Compile>
+    <Compile Include="..\Stride.Core\DataMemberMode.cs">
+      <Link>Core\DataMemberMode.cs</Link>
+    </Compile>
+    <Compile Include="..\Stride.Core\PlatformType.cs">
+      <Link>Core\PlatformType.cs</Link>
+    </Compile>
+    <Compile Include="..\Stride.Core\Reflection\AssemblyCommonCategories.cs">
+      <Link>Core\AssemblyCommonCategories.cs</Link>
+    </Compile>
+    <Compile Include="..\Stride.Core\Serialization\ArchiveMode.cs">
+      <Link>Core\ArchiveMode.cs</Link>
+    </Compile>
+    <Compile Include="..\Stride.Core\Serialization\DataSerializer.BinaryFormatVersion.cs" Link="Core\DataSerializer.BinaryFormatVersion.cs" />
+    <Compile Include="..\Stride.Core\Serialization\DataSerializerGenericMode.cs">
+      <Link>Core\DataSerializerGenericMode.cs</Link>
+    </Compile>
+    <Compile Include="..\Stride.Core\Storage\ObjectId.cs">
+      <Link>Core\ObjectId.cs</Link>
+    </Compile>
+    <Compile Include="..\Stride.Core\Storage\ObjectIdBuilder.cs">
+      <Link>Core\ObjectIdBuilder.cs</Link>
     </Compile>
   </ItemGroup>
 

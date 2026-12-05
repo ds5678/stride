@@ -168,7 +168,7 @@ public class AssetCloner
         return ObjectId.Empty;
     }
 
-    private void OnObjectDeserialized(int i, object newObject)
+    private void OnObjectDeserialized(int i, object? newObject)
     {
         if (objectReferences != null && newObject != null)
         {

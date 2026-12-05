@@ -21,4 +21,19 @@ public class NestedTypeTests : UnifiedGeneratorTestBase
 
         await TestGeneration(testCode, ExpectedAssemblyScanCode("Outer.PublicTarget", ["Outer.PublicTarget", "Outer.PublicCandidate"]));
     }
+
+    [Fact]
+    public async Task ScansNestedGenericTypes()
+    {
+        string testCode = """
+            public class Outer<T>
+            {
+                [global::Stride.Core.Reflection.AssemblyScan]
+                public class Inner<U> {}
+            }
+            public class Candidate : Outer<int>.Inner<string> {}
+            """;
+
+        await TestGeneration(testCode, ExpectedAssemblyScanCode("Outer<>.Inner<>", ["Outer<>.Inner<>", "Candidate"]));
+    }
 }

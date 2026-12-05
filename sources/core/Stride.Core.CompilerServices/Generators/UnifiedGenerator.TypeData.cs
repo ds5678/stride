@@ -1,4 +1,5 @@
 using Stride.Core.CompilerServices.Common;
+using Stride.Core.CompilerServices.Definitions;
 
 namespace Stride.Core.CompilerServices.Generators;
 

@@ -95,6 +95,15 @@ internal readonly struct EquatableArray<T>(T[] array) : IEquatable<EquatableArra
     }
 
     /// <summary>
+    /// Converts an equatable array to a read-only span.
+    /// </summary>
+    /// <param name="equatableArray">The equatable array to convert.</param>
+    public static implicit operator ReadOnlySpan<T>(EquatableArray<T> equatableArray)
+    {
+        return equatableArray._array;
+    }
+
+    /// <summary>
     /// Determines whether two arrays contain equal elements in the same order.
     /// </summary>
     /// <param name="left">The first array to compare.</param>
